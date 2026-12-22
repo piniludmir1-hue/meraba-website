@@ -1,0 +1,79 @@
+{
+  "title": "The Collection",
+  "intro": "Personalise a design from our collection or create an entirely new one with us.",
+  "closing": "Beyond the collection.",
+  "invitation": "Let’s design a pair around your brand, your tableware and your service.",
+  "action": "Request a custom design preview",
+  "models": [
+    {
+      "id": "classico", "number": "01", "name": "Classico", "visible": true,
+      "photo": "classico", "share": "MERABA-Classico-01.jpg",
+      "alt": "Two clear salt and pepper pots with silver-finish lids, a slim central post and a matching rounded base."
+    },
+    {
+      "id": "linea", "number": "10", "name": "Linea", "visible": true, "concept": true,
+      "photo": "linea", "share": "MERABA-Linea-10.jpg",
+      "alt": "Two ivory shakers form a single oval pair. Two burgundy stripes continue across the join and echo the plate rim."
+    },
+    {
+      "id": "ovale", "number": "02", "name": "Ovale", "visible": true,
+      "photo": "ovale", "share": "MERABA-Ovale-02.jpg",
+      "alt": "Two egg-shaped shakers in soft blue and navy with S and P on top, resting on a slim white base."
+    },
+    {
+      "id": "vela", "number": "08", "name": "Vela", "visible": true,
+      "photo": "vela", "share": "MERABA-Vela-08.jpg",
+      "alt": "Two transparent domed shakers with curved bands sweeping around their sides and a slender centre fin."
+    },
+    {
+      "id": "arco", "number": "13", "name": "Arco", "visible": true, "concept": true,
+      "photo": "arco", "share": "MERABA-Arco-13.jpg",
+      "alt": "Two shakers in ivory and deep petrol green meet at the centre to form an arch beneath them."
+    },
+    {
+      "id": "cristallo", "number": "04", "name": "Cristallo", "visible": true,
+      "photo": "cristallo", "share": "MERABA-Cristallo-04.jpg",
+      "alt": "Transparent cylindrical salt and pepper pots with clear lids, red and blue tabs and a clear central post."
+    },
+    {
+      "id": "piega", "number": "11", "name": "Piega", "visible": true, "concept": true,
+      "photo": "piega", "share": "MERABA-Piega-11.jpg",
+      "alt": "A smooth ivory salt shaker and a vertically fluted petrol-green pepper shaker, both gently tapered."
+    },
+    {
+      "id": "ora", "number": "06", "name": "Ora", "visible": true,
+      "photo": "ora", "share": "MERABA-Ora-06.jpg",
+      "alt": "A slender hourglass-shaped piece with salt above its narrow waist and pepper below."
+    },
+    {
+      "id": "prisma", "number": "03", "name": "Prisma", "visible": true,
+      "photo": "prisma", "share": "MERABA-Prisma-03.jpg",
+      "alt": "Faceted white and midnight-blue shakers standing side by side on a dark blue base."
+    },
+    {
+      "id": "oblo", "number": "12", "name": "Oblò", "visible": true, "concept": true,
+      "photo": "oblo", "share": "MERABA-Oblo-12.jpg",
+      "alt": "Porthole-shaped windows in two ivory shakers reveal the salt and ground pepper above a dark navy base."
+    },
+    {
+      "id": "ponte", "number": "07", "name": "Ponte", "visible": true,
+      "photo": "ponte", "share": "MERABA-Ponte-07.jpg",
+      "alt": "A clear pair in a pale holder with a triangular opening between the salt and pepper."
+    },
+    {
+      "id": "disco", "number": "09", "name": "Disco", "visible": true,
+      "photo": "disco", "share": "MERABA-Disco-09.jpg",
+      "alt": "Two narrow salt and pepper chambers beneath broad clear discs on a slim rectangular base."
+    },
+    {
+      "id": "anello", "number": "05", "name": "Anello", "visible": true,
+      "photo": "anello", "share": "MERABA-Anello-05.jpg",
+      "alt": "Two clear bell-shaped shakers with translucent pull rings, one holding salt and the other ground pepper."
+    },
+    {
+      "id": "laguna", "number": "14", "name": "Laguna", "visible": true, "concept": true,
+      "photo": "laguna", "share": "MERABA-Laguna-14.jpg",
+      "alt": "A hand lifts the fluted pepper shaker beside its matching salt shaker. Both have clear walls and champagne-coloured lids."
+    }
+  ]
+}

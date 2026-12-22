@@ -1,23 +1,29 @@
 /** @type {import('next').NextConfig} */
-const nextConfig = {
+module.exports = {
   reactStrictMode: true,
-  images: {
-    qualities: [75, 90, 95, 100],
-  },
+  devIndicators: false,
+  poweredByHeader: false,
+  images: { unoptimized: true },
+  experimental: { proxyClientMaxBodySize: '32mb' },
   async redirects() {
     return [
+      ['/products', '/collection'],
+      ['/products/:path*', '/collection'],
+      ['/about', '/#company'],
+      ['/contact', '/#contact'],
+      ['/opening', '/'],
+      ['/admin/index.html', '/admin'],
+    ].map(([source, destination]) => ({ source, destination, permanent: !source.startsWith('/admin') }))
+  },
+  async headers() {
+    return [
       {
-        source: '/admin/index.html',
-        destination: '/admin',
-        permanent: false,
-      },
-      {
-        source: '/config.yml',
-        destination: '/admin/config.yml',
-        permanent: false,
+        source: '/brand/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Robots-Tag', value: 'noindex' },
+        ],
       },
     ]
   },
 }
-
-module.exports = nextConfig

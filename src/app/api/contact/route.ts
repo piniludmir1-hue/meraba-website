@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
-import { fallbackContent, type SiteContent } from '@/lib/fallbackContent'
-import { getSiteContent } from '@/lib/supabaseCms'
-
+import { published } from '@/lib/studio/store'
+import { jsonInput, failure, sameOrigin } from '@/lib/studio/access'
+import type { Site } from '@/lib/studio/schema'
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
@@ -17,16 +17,16 @@ type ContactRequest = {
   message?: string
 }
 
-const defaultRecipientEmail = 'info@meraba.co'
-const defaultSubject = 'New MERABA product inquiry'
+const defaultSubject = 'MERABA — Salt & Pepper Inquiry'
 const defaultAutoresponder = {
   subject: 'We received your request | MERABA',
   heading: 'Thank you for contacting MERABA',
-  introText: 'Your request has been received successfully.\nOur team will review it and get back to you shortly.',
+  introText:
+    'Your request has been received successfully.\nOur team will review it and get back to you shortly.',
   tableIntroText: 'Below is a copy of the information you submitted.',
   closingText: 'Thank you for considering MERABA.',
   signatureCompanyName: 'MERABA',
-  brandTagline: 'Global sourcing. Local supply. Operational certainty.',
+  brandTagline: 'MERABA · Salt & Pepper',
 }
 
 const requiredFields: Array<{ key: keyof ContactRequest; label: string }> = [
@@ -49,7 +49,16 @@ const fieldLabels: Array<{ key: keyof ContactRequest; label: string }> = [
 ]
 
 function isValidEmail(value: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+  return (
+    value.length <= 254 &&
+    value.split('@')[0].length <= 64 &&
+    !value.includes('..') &&
+    !value.startsWith('.') &&
+    !value.includes('.@') &&
+    /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i.test(
+      value,
+    )
+  )
 }
 
 function sanitize(value: unknown) {
@@ -73,9 +82,9 @@ function textToHtml(value: string) {
   return escapeHtml(value).replace(/\n/g, '<br>')
 }
 
-function getEmailConfig() {
+function getEmailConfig(recipientEmail: string) {
   const apiKey = process.env.RESEND_API_KEY?.trim()
-  const recipientEmail = process.env.CONTACT_EMAIL_TO?.trim() || defaultRecipientEmail
+
   const senderEmail = process.env.CONTACT_EMAIL_FROM?.trim()
 
   return {
@@ -86,33 +95,13 @@ function getEmailConfig() {
   }
 }
 
-function getContactContent(siteContent: SiteContent) {
-  const fieldLabelMap = new Map<string, string>()
-
-  siteContent.contactPage.formFields.forEach((field) => {
-    fieldLabelMap.set(field.name, field.label)
-  })
-
-  const labels = fieldLabels.map((field) => ({
-    key: field.key,
-    label: fieldLabelMap.get(field.key) || field.label,
-  }))
-
-  const messageLabel = siteContent.contactPage.messageField?.label || 'Message / Specification'
-  const autoresponder = {
-    ...defaultAutoresponder,
-    ...(siteContent.contactPage.autoresponder || {}),
-  }
-
+function getContactContent(s: Site) {
   return {
-    labels: labels.map((field) =>
-      field.key === 'message' ? { ...field, label: messageLabel } : field
-    ),
-    autoresponder,
-    websiteUrl: siteContent.global.websiteUrl || 'https://meraba.co',
+    labels: fieldLabels,
+    websiteUrl: 'https://meraba.co',
+    autoresponder: { ...defaultAutoresponder, subject: s.mail.receivedSubject, introText: s.mail.received },
   }
 }
-
 function buildRows(inquiry: ContactRequest, labels: Array<{ key: keyof ContactRequest; label: string }>) {
   return labels
     .map((field) => {
@@ -213,32 +202,29 @@ function buildConfirmationEmailHtml({
 </html>`
 }
 
+let minute = 0,
+  count = 0
 export async function POST(request: Request) {
+  if (!sameOrigin(request)) return NextResponse.json({ message: 'Origin required.' }, { status: 403 })
+  if (Date.now() - minute > 60000) {
+    minute = Date.now()
+    count = 0
+  }
+  if (++count > 12) return NextResponse.json({ message: 'Try again later.' }, { status: 429 })
   let body: ContactRequest
-  let siteContent = fallbackContent
-
   try {
-    body = await request.json()
-  } catch {
-    return NextResponse.json({ message: 'Invalid request.' }, { status: 400 })
+    body = await jsonInput(request, 16000)
+  } catch (e) {
+    return failure(e)
   }
-
-  try {
-    siteContent = await getSiteContent()
-  } catch (error) {
-    console.error('Failed to load CMS content for contact autoresponder. Using fallback content.', error)
-  }
-
-  const contactContent = getContactContent(siteContent)
-
-  const inquiry = contactContent.labels.reduce<ContactRequest>((acc, field) => {
+  const inquiry = fieldLabels.reduce<ContactRequest>((acc, field) => {
     acc[field.key] = sanitize(body[field.key])
     return acc
   }, {})
 
   const missingField = requiredFields.find((field) => !inquiry[field.key])
   const missingFieldLabel = missingField
-    ? contactContent.labels.find((field) => field.key === missingField.key)?.label || missingField.label
+    ? fieldLabels.find((field) => field.key === missingField.key)?.label || missingField.label
     : ''
 
   if (missingField) {
@@ -249,7 +235,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: 'A valid email address is required.' }, { status: 400 })
   }
 
-  const emailConfig = getEmailConfig()
+  if (process.env.MERABA_MODE !== 'live' || process.env.MERABA_MAIL !== 'enabled')
+    return NextResponse.json({ message: 'Preview only. Delivery is disabled.', sent: false }, { status: 202 })
+  const site = await published()
+  const contactContent = getContactContent(site)
+  const emailConfig = getEmailConfig(site.company.email)
 
   if (!emailConfig.configured) {
     console.error('Contact form email delivery is not configured.', {
@@ -258,93 +248,67 @@ export async function POST(request: Request) {
       hasContactEmailFrom: Boolean(emailConfig.senderEmail),
     })
 
-    return NextResponse.json(
-      { message: 'Email delivery is not configured.' },
-      { status: 503 },
-    )
+    return NextResponse.json({ message: 'Email delivery is not configured.' }, { status: 503 })
   }
 
-  const text = contactContent.labels
-    .map((field) => `${field.label}: ${inquiry[field.key] || '-'}`)
-    .join('\n')
+  const text = contactContent.labels.map((field) => `${field.label}: ${inquiry[field.key] || '-'}`).join('\n')
 
   const htmlRows = buildRows(inquiry, contactContent.labels)
-  const logoUrl = `${contactContent.websiteUrl.replace(/\/+$/, '')}/brand/meraba-logo.png`
-  const brandMarkUrl = `${contactContent.websiteUrl.replace(/\/+$/, '')}/brand/meraba-icon.png`
+  const logoUrl = `${contactContent.websiteUrl.replace(/\/+$/, '')}/brand/opening/wordmark.png`
+  const brandMarkUrl = `${contactContent.websiteUrl.replace(/\/+$/, '')}/brand/opening/icon.png`
 
-  const internalResponse = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${emailConfig.apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: emailConfig.senderEmail,
-      to: emailConfig.recipientEmail,
-      reply_to: inquiry.email,
-      subject: defaultSubject,
-      text,
-      html: buildInternalEmailHtml(htmlRows),
-    }),
+  const deliver = async (payload: object) => {
+    try {
+      const result = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${emailConfig.apiKey}`, 'Content-Type': 'application/json' },
+        redirect: 'error',
+        signal: AbortSignal.timeout(8000),
+        body: JSON.stringify(payload),
+      })
+      return result.ok
+    } catch {
+      return false
+    }
+  }
+  const received = await deliver({
+    from: emailConfig.senderEmail,
+    to: emailConfig.recipientEmail,
+    reply_to: inquiry.email,
+    subject: defaultSubject,
+    text,
+    html: buildInternalEmailHtml(htmlRows),
   })
 
-  if (!internalResponse.ok) {
-    const errorText = await internalResponse.text().catch(() => '')
-    console.error('Resend contact email delivery failed.', {
-      status: internalResponse.status,
-      statusText: internalResponse.statusText,
-      recipientEmail: emailConfig.recipientEmail,
-      senderEmail: emailConfig.senderEmail,
-      response: errorText,
-    })
-
+  if (!received) {
     return NextResponse.json({ message: 'Email delivery failed.' }, { status: 502 })
   }
 
-  const confirmationResponse = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${emailConfig.apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: emailConfig.senderEmail,
-      to: inquiry.email,
-      reply_to: emailConfig.recipientEmail,
-      subject: contactContent.autoresponder.subject,
-      text: [
-        contactContent.autoresponder.heading,
-        '',
-        contactContent.autoresponder.introText,
-        '',
-        contactContent.autoresponder.tableIntroText,
-        '',
-        text,
-        '',
-        contactContent.autoresponder.brandTagline,
-      ].join('\n'),
-      html: buildConfirmationEmailHtml({
-        autoresponder: contactContent.autoresponder,
-        logoUrl,
-        brandMarkUrl,
-        rows: htmlRows,
-      }),
+  const confirmationSent = await deliver({
+    from: emailConfig.senderEmail,
+    to: inquiry.email,
+    reply_to: emailConfig.recipientEmail,
+    subject: contactContent.autoresponder.subject,
+    text: [
+      contactContent.autoresponder.heading,
+      '',
+      contactContent.autoresponder.introText,
+      '',
+      contactContent.autoresponder.tableIntroText,
+      '',
+      text,
+      '',
+      contactContent.autoresponder.brandTagline,
+    ].join('\n'),
+    html: buildConfirmationEmailHtml({
+      autoresponder: contactContent.autoresponder,
+      logoUrl,
+      brandMarkUrl,
+      rows: htmlRows,
     }),
   })
 
-  if (!confirmationResponse.ok) {
-    const errorText = await confirmationResponse.text().catch(() => '')
-    console.error('Resend contact autoresponder delivery failed.', {
-      status: confirmationResponse.status,
-      statusText: confirmationResponse.statusText,
-      recipientEmail: inquiry.email,
-      senderEmail: emailConfig.senderEmail,
-      replyTo: emailConfig.recipientEmail,
-      response: errorText,
-    })
-
-    return NextResponse.json({ message: 'Email confirmation delivery failed.' }, { status: 502 })
-  }
-
-  return NextResponse.json({ message: 'Inquiry sent.' })
+  // A missing courtesy copy must not lead to a duplicate business inquiry.
+  if (!confirmationSent) console.warn('MERABA confirmation was not accepted by the mail provider')
+  return NextResponse.json({ message: 'Inquiry sent.', sent: true, confirmationSent })
 }

@@ -1,0 +1,136 @@
+.supply {
+  --ivory: #faf6ec;
+  --ink: #102638;
+  --display: Didot, 'Bodoni 72', 'Bodoni MT', 'Times New Roman', serif;
+  --sans: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: 51% minmax(0, 1fr);
+  align-items: center;
+  min-height: 100vh;
+  min-height: max(100svh, 42vw);
+  overflow: clip;
+  color: var(--ivory);
+  font-family: var(--sans);
+  background: linear-gradient(121deg, #1d3743 33%, var(--ink) 73%, #0c2030);
+}
+.supply[id] { scroll-margin-top: 0; }
+
+/* Skip only the offscreen SVG filters. Keep the existing shadow on the
+   figure painted so revealing the photo never shifts that layer. */
+:global(main[data-staged]) .scene > [role="img"] {
+  position: absolute;
+  inset: 0;
+  content-visibility: auto;
+}
+
+.scene {
+  align-self: stretch;
+  container-type: size;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 0;
+  background: #705748;
+}
+.cartons, .hand {
+  position: absolute;
+  display: block;
+  max-width: none;
+}
+.cartons {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* Match the cooler warehouse shot to the light in the close-up. */
+  filter: contrast(1.08) saturate(1.08) sepia(.045) brightness(.94);
+}
+.hand {
+  /* Keep the silver, the film and the replacement hand in one plane. */
+  width: min(110cqw, 94cqh, 810px);
+  top: 52%;
+  left: 0;
+  transform: translateY(-50%);
+}
+.scene::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: max(17%, 5rem);
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 85% 108% at bottom left, #100b07b8, transparent);
+}
+
+.copy {
+  padding: 8svh 4.2cqw 8svh 5.5cqw;
+}
+.title {
+  color: var(--ivory);
+  font: 400 min(6.46cqw, 11.3svh, 10rem)/1.06 var(--display);
+  letter-spacing: -.047em;
+  font-synthesis: none;
+}
+.title em {
+  display: block;
+  margin-left: .58em;
+  letter-spacing: -.035em;
+}
+.detail {
+  margin: clamp(1.5rem, 4.75svh, 4.5rem) 0 0 .15em;
+  font-size: clamp(1rem, min(1.38cqw, 2.4svh), 2rem);
+  letter-spacing: -.009em;
+  line-height: 1.48;
+  max-width: 22em;
+  text-wrap: balance;
+}
+.detail span { white-space: nowrap; }
+
+@media (min-aspect-ratio: 2/1) {
+  .supply { grid-template-columns: 48% minmax(0, 1fr); }
+  .copy { padding-left: 6.5cqw; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .supply { min-height: max(21rem, 100svh, 42vw); }
+  .detail { margin-top: 1.2rem; font-size: .92rem; line-height: 1.38; }
+}
+
+@media (max-aspect-ratio: 1/1), (max-width: 34rem) {
+  .supply {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: min(61svh, 134vw) 1fr;
+    background: linear-gradient(150deg, #223946 35%, var(--ink) 80%);
+  }
+  .copy { padding: 3.75svh 7.6923cqw 4.5svh; }
+  .title { font-size: min(13.65cqw, clamp(2.5rem, 7.5svh, 6.5rem)); }
+  .detail { margin-top: clamp(1.25rem, 2.7svh, 2.5rem); font-size: clamp(1rem, 3.89cqw, 1.5rem); }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 720px), (max-width: 34rem) and (orientation: landscape) {
+  .supply { grid-template-rows: max(16rem, clamp(50svh, 100svh - 17.5rem, 57svh)) 1fr; }
+  .copy { padding-block: max(1.25rem, 3.75svh) max(1.5rem, 4.5svh); }
+  .detail { margin-top: max(.875rem, 2.5svh); line-height: 1.4; }
+}
+@media (min-aspect-ratio: 3/4) and (max-aspect-ratio: 1/1) and (min-width: 640px) {
+  .supply { grid-template-rows: 68svh 1fr; }
+  .copy { display: flex; gap: 7cqw; align-items: center; padding-inline: 6.4cqw; }
+  .title { flex: none; font-size: 7.3cqw; }
+  .detail { margin: 0; font-size: clamp(1rem, 2cqw, 1.5rem); }
+}
+
+/* On very large displays, give the print margins instead of upscaling it. */
+@media (min-width: 1980px) and (orientation: landscape) {
+  .supply {
+    grid-template-columns: 950px minmax(0, 1010px);
+    justify-content: center;
+    padding-block: 4svh;
+    min-height: max(100svh, 900px);
+  }
+  .scene { align-self: center; width: 100%; height: clamp(720px, 92svh, 1200px); }
+  .copy { padding: 4rem 0 4rem 8rem; }
+  .title { font-size: clamp(5rem, 12svh, 8.75rem); }
+  .detail { font-size: clamp(1.125rem, 2.6svh, 1.82rem); }
+}
+
+:global(html[data-a11y-readable='true']) .supply { --sans: Verdana, Arial, sans-serif; }
+:global(html[data-a11y-contrast='true']) .supply { --ivory: #fff; }
+:global(html[data-a11y-contrast='true']) .copy { background: #000; color: #fff; }

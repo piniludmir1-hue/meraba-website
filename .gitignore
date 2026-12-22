@@ -31,3 +31,14 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+.env*
+*.log
+*.bundle
+*.tar
+*.zip
+*.dump
+*.sql.gz
+/vault/
+/qa/
+/runtime/
+/npm-cache/

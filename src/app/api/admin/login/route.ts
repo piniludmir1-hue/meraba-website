@@ -1,3 +1,5 @@
+import { scrypt, timingSafeEqual } from 'node:crypto'
+import { promisify } from 'node:util'
 import { NextResponse } from 'next/server'
 import {
   adminSessionCookieName,
@@ -5,90 +7,48 @@ import {
   createAdminSessionToken,
   getAdminSessionSecret,
   isSecureCookieEnvironment,
-  verifyAdminPassword,
 } from '@/lib/adminAuth'
+import { answer, failure, jsonInput, sameOrigin } from '@/lib/studio/access'
+import { writer } from '@/lib/studio/store'
 
-type LoginAttempt = {
-  count: number
-  resetAt: number
-}
-
-const loginAttempts = new Map<string, LoginAttempt>()
-const maxAttempts = 5
-const rateLimitWindowMs = 1000 * 60 * 15
-
-function getClientKey(request: Request) {
-  return request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local'
-}
-
-function isSafeRedirect(value: unknown) {
-  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//')
-}
-
-function normalizeRedirect(value: unknown) {
-  if (!isSafeRedirect(value)) {
-    return '/admin'
-  }
-
-  return value === '/admin/index.html' ? '/admin' : value
-}
-
-function getAttemptState(key: string, now: number) {
-  const existingAttempt = loginAttempts.get(key)
-
-  if (!existingAttempt || existingAttempt.resetAt <= now) {
-    return { count: 0, resetAt: now + rateLimitWindowMs }
-  }
-
-  return existingAttempt
-}
-
-export async function POST(request: Request) {
-  const now = Date.now()
-  const clientKey = getClientKey(request)
-  const attemptState = getAttemptState(clientKey, now)
-
-  if (attemptState.count >= maxAttempts) {
-    return NextResponse.json(
-      { message: 'Too many login attempts. Please try again later.' },
-      { status: 429 },
-    )
-  }
-
-  let body: { username?: string; password?: string; next?: string }
-
+const attempts = new Map<string, { count: number; until: number }>()
+const derive = promisify(scrypt)
+export async function POST(req: Request) {
   try {
-    body = await request.json()
-  } catch {
-    return NextResponse.json({ message: 'Invalid login request.' }, { status: 400 })
+    if (!sameOrigin(req) || !writer()) return answer({ message: 'הגישה חסומה' }, 403)
+    const now = Date.now()
+    const peer =
+      process.env.MERABA_TRUST_PROXY === '1'
+        ? req.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() || 'default'
+        : 'default'
+    for (const [key, v] of attempts) if (v.until <= now) attempts.delete(key)
+    const bucket = attempts.get(peer) || { count: 0, until: now + 900000 }
+    if (bucket.count >= 5 || attempts.size > 5000)
+      return answer({ message: 'יש להמתין לפני ניסיון נוסף' }, 429)
+    attempts.set(peer, { ...bucket, count: bucket.count + 1 })
+    const { username, password } = await jsonInput(req, 4096)
+    const secret = getAdminSessionSecret(),
+      expected = process.env.ADMIN_USERNAME
+    const [salt, hash] = (process.env.ADMIN_PASSWORD_SCRYPT || '').split(':')
+    if (!expected || secret.length < 32 || !/^[a-f0-9]{32}$/.test(salt) || !/^[a-f0-9]{128}$/.test(hash))
+      return answer({ message: 'יש להשלים את הגדרות הניהול' }, 503)
+    const derived = (await derive(typeof password === 'string' ? password : '', salt, 64)) as Buffer
+    if (!timingSafeEqual(Buffer.from(hash, 'hex'), derived) || expected !== username)
+      return answer({ message: 'שם המשתמש או הסיסמה אינם נכונים' }, 401)
+    attempts.delete(peer)
+    const response = NextResponse.json(
+      { redirectTo: '/admin' },
+      { headers: { 'Cache-Control': 'private,no-store' } },
+    )
+    response.cookies.set(adminSessionCookieName, await createAdminSessionToken(secret), {
+      httpOnly: true,
+      secure: isSecureCookieEnvironment(),
+      sameSite: 'strict',
+      path: '/',
+      maxAge: adminSessionDurationMs / 1000,
+    })
+    return response
+  } catch (err) {
+    return failure(err)
   }
-
-  const expectedUsername = process.env.ADMIN_USERNAME || ''
-  const sessionSecret = getAdminSessionSecret()
-  const username = body.username?.trim() || ''
-  const password = body.password || ''
-  const isConfigured = Boolean(expectedUsername && sessionSecret && (process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD_HASH_SHA256))
-  const isValidLogin = isConfigured && username === expectedUsername && await verifyAdminPassword(password)
-
-  if (!isValidLogin) {
-    loginAttempts.set(clientKey, { count: attemptState.count + 1, resetAt: attemptState.resetAt })
-
-    return NextResponse.json({ message: 'Invalid username or password.' }, { status: 401 })
-  }
-
-  loginAttempts.delete(clientKey)
-
-  const redirectTo = normalizeRedirect(body.next)
-  const response = NextResponse.json({ redirectTo })
-  const sessionToken = await createAdminSessionToken(sessionSecret)
-
-  response.cookies.set(adminSessionCookieName, sessionToken, {
-    httpOnly: true,
-    secure: isSecureCookieEnvironment(),
-    sameSite: 'lax',
-    maxAge: Math.floor(adminSessionDurationMs / 1000),
-    path: '/',
-  })
-
-  return response
 }

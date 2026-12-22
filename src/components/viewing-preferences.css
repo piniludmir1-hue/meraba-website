@@ -1,0 +1,307 @@
+/* The original menu keeps its own width and right edge. */
+.meraba-header-tools {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.25vw, 22px);
+  --access-ink: #601220;
+  --access-paper: #f9f6ee;
+}
+.meraba-access {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--access-ink);
+  border: none;
+  background: none;
+  transition: color .2s ease;
+}
+/* Keep the symbol legible on any photograph without moving the menu. */
+.meraba-person {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-color: var(--access-paper);
+  box-shadow: 0 0 0 1px var(--access-paper);
+}
+.meraba-access:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 5px var(--access-paper);
+}
+@container opening (aspect-ratio < 1) {
+  .meraba-header-tools { gap: clamp(4px, 1.6vw, 14px); }
+}
+html[data-a11y-contrast='true'] .meraba-access {
+  --access-hover: black;
+  --access-paper: white;
+  color: black;
+  background: var(--access-paper);
+}
+
+/* A native modal keeps the surrounding page inert, including the menu. */
+html:has(.meraba-preferences[open]) {
+  overflow-y: hidden;
+  scrollbar-gutter: stable;
+  scroll-behavior: auto;
+}
+.meraba-preferences {
+  --mp-wine: #601220;
+  --mp-ink: #102638;
+  --mp-paper: #f9f6ee;
+  --mp-rule: #d9d2c6;
+  --mp-side: clamp(14px, 4.6vw, 32px);
+  --mp-top: min(var(--anchor-top), 14dvh);
+  --mp-pad: clamp(20px, 6.4vw, 34px);
+  --mp-sans: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --mp-serif: Didot, 'Bodoni 72', 'Bodoni MT', 'Times New Roman', serif;
+  position: fixed;
+  inset: var(--mp-top) max(var(--anchor-right), var(--mp-side), env(safe-area-inset-right)) auto auto;
+  width: min(26.25rem, 100% - var(--mp-side) - max(var(--mp-side), var(--anchor-right)));
+  max-width: none;
+  max-height: calc(100dvh - var(--mp-top) - max(16px, env(safe-area-inset-bottom)));
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 2px;
+  background: var(--mp-paper);
+  box-shadow: 0 12px 44px rgb(33 22 15 / .16), 0 2px 7px rgb(33 22 15 / .09);
+  color: var(--mp-ink);
+  font: 400 1.0625rem/1.38 var(--mp-sans);
+  letter-spacing: -.012em;
+  text-align: left;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  scroll-padding-block: 10px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+.meraba-preferences::backdrop {
+  background: rgb(25 19 16 / .16);
+  transition: opacity .2s ease;
+}
+.meraba-preferences[data-leaving]::backdrop { opacity: 0; }
+.mp-paper { padding: 28px var(--mp-pad) 19px; }
+.mp-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.mp-heading h2 {
+  color: var(--mp-wine);
+  font: 400 2.4rem/1.1 var(--mp-serif);
+  letter-spacing: -.041em;
+  font-synthesis: none;
+}
+.mp-paper svg { width: 1.23em; height: 1.23em; flex: none; }
+.mp-paper :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  color: inherit;
+  transition: color .2s ease;
+}
+.mp-paper :is(button, a):focus-visible {
+  outline: 2px solid var(--mp-ink);
+  outline-offset: 2px;
+}
+.mp-heading button { margin-right: -10px; flex: none; }
+.mp-heading svg { width: 23px; height: 23px; }
+.mp-heading + p {
+  margin-top: .44rem;
+  font-size: .96875rem;
+  line-height: 1.5;
+}
+.mp-heading + p::after {
+  content: '';
+  display: block;
+  height: 6px;
+  border-top: 1px solid var(--mp-wine);
+  border-bottom: 1.5px solid var(--mp-wine);
+  margin: 1.45rem 0 .55rem;
+}
+.mp-paper .mp-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5em;
+  width: 100%;
+  min-height: max(52px, 3.5rem);
+  padding-block: 5px;
+  border-bottom: 1px solid var(--mp-rule);
+  text-align: left;
+}
+.mp-row > span:first-child {
+  display: inline-flex;
+  gap: .82em;
+  align-items: center;
+}
+.mp-size { flex-wrap: wrap; }
+.mp-type { display: flex; margin-inline: auto -8px; }
+.mp-type button {
+  position: relative;
+  font: 400 1.125rem/1 var(--mp-serif);
+  letter-spacing: -.04em;
+  min-height: max(44px, 1.75em);
+  padding-inline: .22em;
+}
+.mp-type button:first-child { font-size: 1rem; }
+.mp-type button:last-child { font-size: 1.3125rem; }
+.mp-type button[aria-current=true] { color: var(--mp-wine); }
+.mp-type button[aria-current=true]::after {
+  content: '';
+  position: absolute;
+  bottom: max(5px, .19em);
+  width: 1.15em;
+  border-bottom: 2px solid currentColor;
+}
+.mp-type button:last-child[aria-disabled=true]::after { border-bottom: 4px double currentColor; }
+.mp-type button[aria-disabled=true] { cursor: default; }
+.mp-switch {
+  width: 40px;
+  height: 22px;
+  flex: none;
+  border: 1.25px solid currentColor;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  position: relative;
+  transition: background-color .2s, border-color .2s;
+}
+.mp-switch::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: currentColor;
+  transition: transform .2s ease;
+}
+.mp-row[aria-checked=true] .mp-switch {
+  background: var(--mp-wine);
+  border-color: var(--mp-wine);
+  color: var(--mp-paper);
+}
+.mp-row[aria-checked=true] .mp-switch::before { transform: translateX(18px); }
+.mp-row[aria-checked=true] .mp-switch::after {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 5px;
+  width: 5px;
+  height: 9px;
+  border: solid currentColor;
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(45deg);
+}
+.mp-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: 14px;
+  padding-top: .8rem;
+  font-size: .90625rem;
+}
+.mp-bottom button { gap: .48em; }
+.mp-bottom a { gap: .32em; color: var(--mp-wine); }
+.mp-bottom svg { width: 1.1em; height: 1.1em; }
+@media (hover: hover) {
+  .meraba-access:hover { color: var(--access-hover, #102638); }
+  .mp-paper button:hover { color: var(--mp-wine); }
+  .mp-bottom :is(a, button):hover { text-decoration: underline; text-underline-offset: .22em; }
+}
+@media (max-width: 34rem) {
+  .meraba-preferences {
+    inset-inline: 0;
+    margin-inline: auto;
+    width: calc(100% - 2 * var(--mp-side));
+    font-size: 1rem;
+  }
+  .mp-paper { padding-block: 22px 15px; }
+  .mp-heading h2 { font-size: min(2.17rem, 9vw); }
+  .mp-paper .mp-row { min-height: max(52px, 3.45rem); }
+  .mp-bottom { font-size: .875rem; }
+}
+@media (max-width: 24rem) {
+  .mp-bottom { flex-direction: column; align-items: flex-start; padding-top: .5rem; }
+  .mp-row > span:first-child { gap: .5em; }
+}
+@media (max-height: 36rem) {
+  .meraba-preferences { --mp-top: max(10px, env(safe-area-inset-top)); }
+  .mp-paper { padding-block: 12px; }
+  .mp-heading + p::after { margin: .75rem 0 .3rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .meraba-preferences[open], .meraba-preferences[open]::backdrop { animation: mp-enter .22s ease-out; }
+  @keyframes mp-enter { from { opacity: 0; } to { opacity: 1; } }
+}
+html[data-a11y-motion=true] .meraba-preferences[open],
+html[data-a11y-motion=true] .meraba-preferences[open]::backdrop { animation: none; transition: none; }
+html[data-a11y-contrast=true] .meraba-preferences {
+  --mp-ink: black;
+  --mp-paper: white;
+  --mp-wine: black;
+  --mp-rule: black;
+  outline: 2px solid black;
+}
+html[data-a11y-readable=true] .meraba-preferences {
+  --mp-sans: Verdana, Arial, sans-serif;
+  --mp-serif: var(--mp-sans);
+  letter-spacing: 0;
+}
+html[data-a11y-readable=true] .mp-heading h2 { font-size: min(1.85rem, 7.8vw); letter-spacing: -.035em; }
+@media (forced-colors: active) {
+  .meraba-person { background-color: ButtonFace; color: ButtonText; }
+  .meraba-preferences { border: 1px solid CanvasText; }
+  .mp-switch::before { background: ButtonText; }
+  .mp-row[aria-checked=true] .mp-switch { border-color: Highlight; }
+}
+
+/* The approved page uses fluid type. In the new controls, scale the
+   viewport-based reading sizes as well as the existing rem-based sizes.
+   No rules below apply to the default composition or the archived frame. */
+html[data-a11y-focus][data-a11y-text='small'] { font-size: 15px; --reading-scale: .9375; }
+html[data-a11y-focus][data-a11y-text='small'] main > section:first-child { --text-scale: .94; }
+html[data-a11y-focus][data-a11y-text='large'] { --reading-scale: 1.125; }
+html[data-a11y-focus][data-a11y-text='larger'] { --reading-scale: 1.25; }
+
+html[data-a11y-focus][data-a11y-text]:not([data-a11y-text='normal']) {
+  #personalisation a {
+    font-size: clamp(.95rem, 1.14 * var(--u) * var(--reading-scale), 1.35rem);
+  }
+  #supply p { font-size: clamp(1rem, min(1.38cqw, 2.4svh) * var(--reading-scale), 2rem); }
+  #company p { font-size: clamp(1rem, min(1.32vw, 2.3svh) * var(--reading-scale), 1.5rem); }
+  #contact { font-size: clamp(1rem, 1.2vw * var(--reading-scale), 1.25rem); }
+
+  @container paper (min-width: 21rem) {
+    #consultation h2 + p { font-size: max(.9375rem, 3.65cqw * var(--reading-scale)); }
+  }
+  @media (max-aspect-ratio: 6/5), (max-width: 34rem) {
+    #personalisation a { font-size: clamp(.95rem, 4.1vw * var(--reading-scale), 1.1875rem); }
+  }
+  @media (min-width: 600px) and (min-aspect-ratio: 7/10) and (max-aspect-ratio: 6/5) {
+    #personalisation a { font-size: clamp(.9375rem, 1.95vw * var(--reading-scale), 1.15rem); }
+  }
+  @media (max-aspect-ratio: 1/1), (max-width: 34rem) {
+    #supply p { font-size: clamp(1rem, 3.89cqw * var(--reading-scale), 1.5rem); }
+  }
+  @media (min-aspect-ratio: 3/4) and (max-aspect-ratio: 1/1) and (min-width: 640px) {
+    #supply p { font-size: clamp(1rem, 2cqw * var(--reading-scale), 1.5rem); }
+  }
+  @media (orientation: landscape) and (max-height: 540px) {
+    #supply p { font-size: .92rem; }
+    #personalisation a { font-size: .925rem; }
+  }
+  @media (min-width: 1980px) and (orientation: landscape) {
+    #supply p { font-size: clamp(1.125rem, 2.6svh * var(--reading-scale), 1.82rem); }
+  }
+  @media (max-width: 44rem) and (orientation: portrait) {
+    #company p { font-size: clamp(1rem, 4.1vw * var(--reading-scale), 1.125rem); }
+  }
+}

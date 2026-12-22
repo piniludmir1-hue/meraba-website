@@ -1,4 +1,7 @@
-export const adminSessionCookieName = 'meraba_admin_session'
+export const adminSessionCookieName =
+  process.env.MERABA_MODE === 'isolated'
+    ? 'studio_review_' + (process.env.MERABA_ORIGIN || '').split(':').pop()
+    : '__Host-meraba_admin_session'
 export const adminSessionDurationMs = 1000 * 60 * 60 * 8
 
 const encoder = new TextEncoder()
@@ -14,7 +17,10 @@ function base64UrlEncode(bytes: Uint8Array) {
 }
 
 function base64UrlDecode(value: string) {
-  const paddedValue = value.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(value.length / 4) * 4, '=')
+  const paddedValue = value
+    .replace(/-/g, '+')
+    .replace(/_/g, '/')
+    .padEnd(Math.ceil(value.length / 4) * 4, '=')
   const binary = atob(paddedValue)
   const bytes = new Uint8Array(binary.length)
 
@@ -26,13 +32,9 @@ function base64UrlDecode(value: string) {
 }
 
 async function getSigningKey(secret: string) {
-  return crypto.subtle.importKey(
-    'raw',
-    encoder.encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  )
+  return crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, [
+    'sign',
+  ])
 }
 
 async function signValue(value: string, secret: string) {
@@ -56,12 +58,13 @@ function constantTimeEqual(a: string, b: string) {
 }
 
 export function getAdminSessionSecret() {
-  return process.env.ADMIN_SESSION_SECRET || ''
+  const key = process.env.ADMIN_SESSION_SECRET || ''
+  return key.length >= 32 ? key : ''
 }
 
 export async function createAdminSessionToken(secret: string, now = Date.now()) {
   const expiresAt = now + adminSessionDurationMs
-  const payload = base64UrlEncode(encoder.encode(JSON.stringify({ expiresAt })))
+  const payload = base64UrlEncode(encoder.encode(JSON.stringify({ expiresAt, nonce: crypto.randomUUID() })))
   const signature = await signValue(payload, secret)
 
   return `${payload}.${signature}`
@@ -72,6 +75,7 @@ export async function verifyAdminSessionToken(token: string | undefined, secret:
     return false
   }
 
+  if (token.length > 500 || token.split('.').length !== 2) return false
   const [payload, signature] = token.split('.')
 
   if (!payload || !signature) {
@@ -94,30 +98,6 @@ export async function verifyAdminSessionToken(token: string | undefined, secret:
   }
 }
 
-export async function hashAdminPassword(password: string) {
-  const digest = await crypto.subtle.digest('SHA-256', encoder.encode(password))
-
-  return base64UrlEncode(new Uint8Array(digest))
-}
-
-export async function verifyAdminPassword(password: string) {
-  const expectedUsername = process.env.ADMIN_USERNAME || ''
-  const configuredPassword = process.env.ADMIN_PASSWORD || ''
-  const configuredPasswordHash = process.env.ADMIN_PASSWORD_HASH_SHA256 || ''
-
-  if (!expectedUsername || (!configuredPassword && !configuredPasswordHash)) {
-    return false
-  }
-
-  if (configuredPasswordHash) {
-    const passwordHash = await hashAdminPassword(password)
-
-    return constantTimeEqual(passwordHash, configuredPasswordHash)
-  }
-
-  return constantTimeEqual(password, configuredPassword)
-}
-
 export function isSecureCookieEnvironment() {
-  return process.env.NODE_ENV === 'production'
+  return process.env.MERABA_MODE !== 'isolated'
 }

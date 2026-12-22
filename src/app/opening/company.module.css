@@ -1,0 +1,51 @@
+.company {
+  --ivory: #f9f6ee;
+  --wine: #601220;
+  --ink: #102638;
+  --display: Didot, 'Bodoni 72', 'Bodoni MT', 'Times New Roman', serif;
+  --sans: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 33.333vh;
+  /* Keep the preceding headline in view at the end of a wide screen. */
+  min-height: clamp(26.5svh, 44.5svh - 10vw, 33.333svh);
+  padding: clamp(2.5rem, 6svh, 6rem) 7.6923%;
+  gap: clamp(.875rem, 1.6svh, 1.25rem);
+  background: var(--ivory);
+  color: var(--ink);
+  text-align: center;
+  text-wrap: balance;
+}
+.company[id] { scroll-margin-top: 0; }
+
+.company h2 {
+  color: var(--wine);
+  font: 400 clamp(2rem, min(3.4vw, 5.7svh), 4rem)/1.14 var(--display);
+  font-synthesis: none;
+  letter-spacing: -.035em;
+}
+
+.company p {
+  font: 400 clamp(1rem, min(1.32vw, 2.3svh), 1.5rem)/1.5 var(--sans);
+  letter-spacing: -.009em;
+}
+
+@media (max-width: 44rem) and (orientation: portrait) {
+  .company {
+    min-height: 0;
+    padding-block: clamp(3.75rem, 18vw, 6rem);
+    gap: .875rem;
+  }
+  .company h2 { font-size: clamp(1.6rem, 7.1vw, 2.125rem); }
+  .company p { max-width: 18em; font-size: clamp(1rem, 4.1vw, 1.125rem); }
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .company { padding-block: clamp(1.75rem, 8svh, 2.5rem); }
+  .company h2 { font-size: 1.75rem; }
+}
+
+:global(html[data-a11y-readable='true']) .company { --sans: Verdana, Arial, sans-serif; }
+:global(html[data-a11y-contrast='true']) .company { --ivory: white; --wine: #43000a; --ink: black; }
