@@ -42,3 +42,4 @@ next-env.d.ts
 /qa/
 /runtime/
 /npm-cache/
+/public/brand/opening/mobile/

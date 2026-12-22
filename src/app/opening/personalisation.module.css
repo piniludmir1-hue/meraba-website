@@ -211,6 +211,8 @@
       animation: reveal linear both;
       animation-timeline: --custom-section;
     }
+    /* Keep text readable even when scrolling stops during its entrance. */
+    .heading, .invitation { --initial-opacity: .65; }
     .heading { animation-range: entry 2% entry 42%; }
     .setting { animation-range: entry 7% entry 54%; }
     .invitation { animation-range: entry 29% entry 74%; }
@@ -223,7 +225,7 @@
 }
 
 @keyframes reveal {
-  from { opacity: .12; transform: translateY(1.125rem); }
+  from { opacity: var(--initial-opacity, .12); transform: translateY(1.125rem); }
   to { opacity: 1; transform: translateY(0); }
 }
 @keyframes trace {

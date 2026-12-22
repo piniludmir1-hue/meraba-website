@@ -6,9 +6,9 @@
     "node": "24.x"
   },
   "scripts": {
-    "build": "next build --webpack",
+    "build": "node scripts/opening-sizes.cjs && next build --webpack",
     "start": "next start",
-    "dev": "next dev --webpack",
+    "dev": "node scripts/opening-sizes.cjs && next dev --webpack",
     "check": "tsc --noEmit"
   },
   "dependencies": {
